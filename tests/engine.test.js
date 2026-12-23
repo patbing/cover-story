@@ -6,6 +6,7 @@ import {
     WORD_MIN,
     WORD_MAX,
     MARGIN_POINTS,
+    PASS_POINTS,
     ATTEMPT_COST,
     MAX_SCORE,
     COST_NOTE,
@@ -334,7 +335,7 @@ test("markSentence keeps every character and marks secret and ranked words", () 
 test("marginToPoints maps margin into 0 to 100 and clamps both ends", () => {
     assert.equal(marginToPoints(0), 0);
     assert.equal(marginToPoints(-0.4), 0);
-    assert.equal(marginToPoints(0.2), Math.round(0.2 * MARGIN_POINTS));
+    assert.equal(marginToPoints(0.2), Math.round(PASS_POINTS + 0.2 * MARGIN_POINTS));
     assert.equal(marginToPoints(1), MAX_SCORE);
     assert.equal(marginToPoints(5), MAX_SCORE);
     assert.equal(marginToPoints(Number.NaN), 0);
@@ -348,10 +349,8 @@ test("checkpointScore takes 10 off per try and never drops below zero", () => {
     assert.equal(checkpointScore(0.2, 3), base - 3 * ATTEMPT_COST);
     assert.ok(checkpointScore(0.2, 1) > checkpointScore(0.2, 3));
 
-    // Floor cases: small margins after three tries, negative margins, and zero margins all give 0.
-    assert.equal(checkpointScore(0.001, 3), 0);
-    assert.equal(checkpointScore(0.04, 3), 0);
-    assert.equal(checkpointScore(0.02, 2), 0);
+    // Getting through always scores, even barely and on the last try. Negative and zero margins give 0.
+    assert.equal(checkpointScore(0.001, 3), PASS_POINTS - 3 * ATTEMPT_COST);
     assert.equal(checkpointScore(-0.5, 1), 0);
     assert.equal(checkpointScore(0, 1), 0);
     assert.equal(checkpointScore(10, 3), MAX_SCORE - 3 * ATTEMPT_COST);

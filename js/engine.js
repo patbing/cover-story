@@ -10,7 +10,8 @@ export const REPEAT_LIMIT = 3;
 export const GIVING_AWAY_LIMIT = 3;
 
 // Score tuning. Change these two numbers to rebalance the game.
-export const MARGIN_POINTS = 500; // points for 1.0 of margin; good live sentences reach about +0.20
+export const PASS_POINTS = 40; // points for getting through at all
+export const MARGIN_POINTS = 300; // points for 1.0 of margin; good live sentences reach about +0.20
 export const ATTEMPT_COST = 10; // points taken off for each try used
 export const MAX_SCORE = 100;
 
@@ -356,7 +357,8 @@ export function clamp(value, min, max) {
 /** Turns a passing margin into 0 to 100 points. */
 export function marginToPoints(margin) {
     if (typeof margin !== "number" || !Number.isFinite(margin)) return 0;
-    return Math.round(clamp(margin * MARGIN_POINTS, 0, MAX_SCORE));
+    if (margin <= 0) return 0;
+    return Math.round(clamp(PASS_POINTS + margin * MARGIN_POINTS, 0, MAX_SCORE));
 }
 
 /** Checkpoint score: points from the passing try, minus 10 for every try used. Never below 0. */

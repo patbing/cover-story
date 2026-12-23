@@ -13,7 +13,7 @@ The page shows a hand-written example round before sign-in. The example is label
 - A sentence is checked locally first. It needs 6 to 25 words and must include the secret word as a whole word (case does not matter). Words from the cover topic name are banned. Any other word may appear at most twice. Common words such as articles are exempt from the repeat rule. A sentence that fails these rules is not sent and uses no try.
 - Each checkpoint gives 3 tries. One embeddings request carries the sentence plus one variant per removable word. The secret word and common words are not removed for this test.
 - The margin is the average cosine of the sentence with the 4 cover references minus the average cosine with the 4 contraband references. A margin above 0 passes.
-- A passing try scores its margin on a 0 to 100 scale (500 points per 1.0 of margin, capped at 100), minus 10 points for each try used. The result never drops below 0. `MARGIN_POINTS` and `ATTEMPT_COST` in `js/engine.js` hold these numbers.
+- A passing try scores 40 points plus 300 per 1.0 of margin, capped at 100, minus 10 points for each try used. A failed checkpoint scores 0. `PASS_POINTS`, `MARGIN_POINTS` and `ATTEMPT_COST` in `js/engine.js` hold these numbers.
 - "What gave you away" ranks the 3 words whose removal raises the margin the most. The secret word is marked separately as "you had to say this."
 - The final report and its copy button hold scores only. Sentences are not included.
 
