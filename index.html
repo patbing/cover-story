@@ -3,14 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Cover Story: a daily writing game. Hide a secret word in a sentence and make an embedding checkpoint believe your cover topic.">
 <title>Cover Story</title>
 <link rel="stylesheet" href="css/style.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@pollinations/ui@0.1.0-alpha.20/dist/connect.js"></script>
 </head>
 <body>
-<header><h1>Cover Story</h1><polli-connect budget="1" expiry="1" models="openai/text-embedding-3-small"></polli-connect></header>
-<main></main>
-<footer><a href="https://pollinations.ai/?ref=badge"><img src="https://raw.githubusercontent.com/pollinations/pollinations/main/packages/ui/src/brand/badge-made-with.svg" alt="Made with pollinations.ai" height="28"></a></footer>
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="masthead">
+  <div class="masthead-inner">
+    <div class="brand">
+      <p class="form-no">FORM CS-5 · CUSTOMS INSPECTION DIVISION</p>
+      <h1>Cover Story</h1>
+      <p class="tagline">Hide a word in a sentence. Make the checkpoint believe your cover.</p>
+    </div>
+    <polli-connect budget="1" expiry="1" models="openai/text-embedding-3-small"></polli-connect>
+  </div>
+  <div class="file-strip">
+    <p class="file-label">FILE: DAILY GATE <span aria-hidden="true">/</span> 5 CHECKPOINTS <span aria-hidden="true">/</span> TYPEWRITER ONLY</p>
+    <div class="stamp" aria-hidden="true">
+      <span class="stamp-top">CUSTOMS</span>
+      <span class="stamp-mid">COVER STORY</span>
+      <span class="stamp-bot">GATE 05</span>
+    </div>
+  </div>
+</header>
+<main id="main" tabindex="-1"></main>
+<footer class="site-foot">
+  <a href="https://pollinations.ai/?ref=badge"><img src="https://raw.githubusercontent.com/pollinations/pollinations/main/packages/ui/src/brand/badge-made-with.svg" alt="Made with pollinations.ai" height="28"></a>
+</footer>
+<div id="live-region" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>
