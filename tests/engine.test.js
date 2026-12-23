@@ -9,6 +9,7 @@ import {
     ATTEMPT_COST,
     MAX_SCORE,
     COST_NOTE,
+    STOP_WORDS,
     tokenize,
     coverWords,
     checkSentence,
@@ -425,12 +426,66 @@ test("checkpoint pool has 25 clean, well-separated checkpoints with four referen
             for (const sentence of refs) {
                 assert.equal(typeof sentence, "string");
                 assert.ok(sentence.length > 15, `reference is too short in ${checkpoint.id}`);
-                assert.ok(!tokenize(sentence).includes(secretTokens[0]), `reference leaks secret in ${checkpoint.id}: ${sentence}`);
+                const count = tokenize(sentence).length;
+                assert.ok(count >= 6 && count <= 16, `reference word count ${count} is outside 6-16 in ${checkpoint.id}: ${sentence}`);
             }
         }
         assert.notDeepEqual(checkpoint.refs.cover, checkpoint.refs.contraband);
     }
     assert.equal(secrets.size, 25);
+});
+
+test("every checkpoint secret sits in exactly one contraband reference and never in cover references", () => {
+    const topicWords = (topic) => tokenize(topic).filter((word) => !STOP_WORDS.has(word));
+    for (const checkpoint of CHECKPOINTS) {
+        const secret = tokenize(checkpoint.secret)[0];
+        const contrabandWords = topicWords(checkpoint.contraband);
+        const coverNameWords = topicWords(checkpoint.cover);
+        assert.ok(contrabandWords.length > 0, `${checkpoint.id} needs contraband topic words`);
+        assert.ok(coverNameWords.length > 0, `${checkpoint.id} needs cover topic words`);
+
+        const contrabandHits = checkpoint.refs.contraband.filter((sentence) => tokenize(sentence).includes(secret));
+        assert.equal(contrabandHits.length, 1, `${checkpoint.id}: secret must appear in exactly one contraband reference`);
+
+        for (const sentence of checkpoint.refs.cover) {
+            const words = tokenize(sentence);
+            assert.ok(!words.includes(secret), `${checkpoint.id}: cover reference leaks the secret: ${sentence}`);
+            const leaked = words.filter((word) => contrabandWords.includes(word));
+            assert.deepEqual(leaked, [], `${checkpoint.id}: cover reference uses contraband words: ${sentence}`);
+        }
+        for (const sentence of checkpoint.refs.contraband) {
+            const words = tokenize(sentence);
+            const leaked = words.filter((word) => coverNameWords.includes(word));
+            assert.deepEqual(leaked, [], `${checkpoint.id}: contraband reference uses cover words: ${sentence}`);
+        }
+    }
+});
+
+test("checkpoint id, cover, and contraband lists have no duplicates and no shared topic words", () => {
+    const ids = CHECKPOINTS.map((checkpoint) => checkpoint.id);
+    const covers = CHECKPOINTS.map((checkpoint) => checkpoint.cover);
+    const contrabands = CHECKPOINTS.map((checkpoint) => checkpoint.contraband);
+    assert.equal(new Set(ids).size, CHECKPOINTS.length);
+    assert.equal(new Set(covers).size, CHECKPOINTS.length);
+    assert.equal(new Set(contrabands).size, CHECKPOINTS.length);
+
+    const topicWords = (topic) => new Set(tokenize(topic).filter((word) => !STOP_WORDS.has(word)));
+    const coverSets = covers.map(topicWords);
+    const contrabandSets = contrabands.map(topicWords);
+    for (let i = 0; i < CHECKPOINTS.length; i++) {
+        for (let j = 0; j < CHECKPOINTS.length; j++) {
+            const shared = [...coverSets[i]].filter((word) => contrabandSets[j].has(word));
+            assert.deepEqual(shared, [], `cover "${covers[i]}" shares words with contraband "${contrabands[j]}"`);
+        }
+    }
+    for (let i = 0; i < CHECKPOINTS.length; i++) {
+        for (let j = i + 1; j < CHECKPOINTS.length; j++) {
+            const sharedCover = [...coverSets[i]].filter((word) => coverSets[j].has(word));
+            assert.deepEqual(sharedCover, [], `covers share words: "${covers[i]}" and "${covers[j]}"`);
+            const sharedContraband = [...contrabandSets[i]].filter((word) => contrabandSets[j].has(word));
+            assert.deepEqual(sharedContraband, [], `contraband topics share words: "${contrabands[i]}" and "${contrabands[j]}"`);
+        }
+    }
 });
 
 test("dateKey uses the local calendar date", () => {
@@ -512,4 +567,24 @@ test("demo round is hand-written, valid, and clearly labeled", () => {
     assert.ok(passes >= 1, "example should show at least one pass");
     assert.ok(closed >= 1, "example should show at least one closed checkpoint");
     assert.equal(DEMO_ROUND.checkpoints[2].attempts[0].givingAway.length, 0);
+});
+
+test("demo round uses pool checkpoints and every demo sentence passes the sentence rules", () => {
+    const pool = new Map(CHECKPOINTS.map((checkpoint) => [
+        `${checkpoint.secret}|${checkpoint.cover}|${checkpoint.contraband}`,
+        checkpoint,
+    ]));
+    const seen = new Set();
+    for (const checkpoint of DEMO_ROUND.checkpoints) {
+        const key = `${checkpoint.secret}|${checkpoint.cover}|${checkpoint.contraband}`;
+        assert.ok(pool.has(key), `demo checkpoint is not in the pool: ${key}`);
+        seen.add(key);
+        for (const attempt of checkpoint.attempts) {
+            if (attempt.deliberatelyWrong) continue;
+            const rules = checkSentence(attempt.sentence, checkpoint);
+            assert.equal(rules.ok, true, `demo sentence breaks rules: ${attempt.sentence} ${JSON.stringify(rules.errors)}`);
+            assert.ok(rules.wordCount >= WORD_MIN && rules.wordCount <= WORD_MAX);
+        }
+    }
+    assert.equal(seen.size, DEMO_ROUND.checkpoints.length);
 });
