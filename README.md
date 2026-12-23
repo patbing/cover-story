@@ -2,6 +2,10 @@
 
 [![Made with pollinations.ai](https://raw.githubusercontent.com/pollinations/pollinations/main/packages/ui/src/brand/badge-made-with.svg)](https://pollinations.ai/?ref=badge)
 
+**Play:** https://patbing.github.io/cover-story/
+
+![cover-story in a live round](screenshot.png)
+
 Cover Story is a daily writing game against an embedding checkpoint. Each checkpoint gives you a secret word to use and a cover topic to sound like. You pass when the embedding model finds your sentence closer to the cover topic than to the contraband topic.
 
 The page shows a hand-written example round before sign-in. The example is labeled as hand-written and calls no model.
@@ -53,3 +57,7 @@ The tests in `tests/engine.test.js` cover cosine, margin, sentence rules, date s
 - `js/api.js` — Pollinations API calls.
 - `js/app.js` — screens, state, and events.
 - `tests/engine.test.js` — `node --test` suite.
+
+## Made with
+
+Built with AI coding agents: DeepSeek V4.1 Flash wrote most of the code, Claude set the rules, ran live rounds and fixed what they showed.
