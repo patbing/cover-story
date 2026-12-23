@@ -10,7 +10,7 @@ export const REPEAT_LIMIT = 3;
 export const GIVING_AWAY_LIMIT = 3;
 
 // Score tuning. Change these two numbers to rebalance the game.
-export const MARGIN_POINTS = 250; // points for 1.0 of margin
+export const MARGIN_POINTS = 500; // points for 1.0 of margin; good live sentences reach about +0.20
 export const ATTEMPT_COST = 10; // points taken off for each try used
 export const MAX_SCORE = 100;
 

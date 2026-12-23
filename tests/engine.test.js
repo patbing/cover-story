@@ -350,8 +350,8 @@ test("checkpointScore takes 10 off per try and never drops below zero", () => {
 
     // Floor cases: small margins after three tries, negative margins, and zero margins all give 0.
     assert.equal(checkpointScore(0.001, 3), 0);
-    assert.equal(checkpointScore(0.08, 3), 0);
-    assert.equal(checkpointScore(0.05, 2), 0);
+    assert.equal(checkpointScore(0.04, 3), 0);
+    assert.equal(checkpointScore(0.02, 2), 0);
     assert.equal(checkpointScore(-0.5, 1), 0);
     assert.equal(checkpointScore(0, 1), 0);
     assert.equal(checkpointScore(10, 3), MAX_SCORE - 3 * ATTEMPT_COST);
