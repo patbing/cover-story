@@ -19,6 +19,7 @@ The page shows a hand-written example round before sign-in. The example is label
 - The margin is the average cosine of the sentence with the 4 cover references minus the average cosine with the 4 contraband references. A margin above 0 passes.
 - A passing try scores 40 points plus 300 per 1.0 of margin, capped at 100, minus 10 points for each try used. A failed checkpoint scores 0. `PASS_POINTS`, `MARGIN_POINTS` and `ATTEMPT_COST` in `js/engine.js` hold these numbers.
 - "What gave you away" ranks the 3 words whose removal raises the margin the most. The secret word is marked separately as "you had to say this."
+- An unfinished round, with its sentences and scores, is kept in this browser until the report opens or the date changes. Leaving or reloading picks it up at the same checkpoint. Opening that checkpoint again sends its 8 reference texts once more.
 - The final report and its copy button hold scores only. Sentences are not included.
 
 ## How Pollinations is used

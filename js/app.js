@@ -21,7 +21,7 @@ import {
     resultsText,
     gaugePercent,
 } from "./engine.js";
-import { REFS_PER_TOPIC, dateKey, pickDailyCheckpoints } from "./checkpoints.js";
+import { DAILY_COUNT, REFS_PER_TOPIC, dateKey, pickDailyCheckpoints } from "./checkpoints.js";
 import { DEMO_NOTE, DEMO_ROUND } from "./demo.js";
 
 const main = document.getElementById("main");
@@ -338,9 +338,14 @@ function syncAuthUI() {
     if (button.dataset.mode === mode) return;
     button.dataset.mode = mode;
     if (mode === "live") {
-        button.textContent = "Start today's shift";
+        const resume = savedRound(dateKey(new Date()));
+        button.textContent = resume ? "Continue today's shift" : "Start today's shift";
         button.classList.remove("is-waiting");
-        if (note) note.textContent = "Signed in. Today's five checkpoints are ready.";
+        if (note) {
+            note.textContent = resume
+                ? `Signed in. Your round is kept in this browser at checkpoint ${resume.index + 1} of ${DAILY_COUNT}.`
+                : "Signed in. Today's five checkpoints are ready.";
+        }
     } else {
         button.textContent = "Connect at the top right to play live";
         button.classList.add("is-waiting");
@@ -362,7 +367,7 @@ function currentOutcome(session) {
     return null;
 }
 
-// Today's unfinished round is kept in this browser, so a reload does not lose it.
+// Today's unfinished round is kept in this browser, so leaving or reloading does not lose it.
 function saveRound(session) {
     const { day, index, attempts, results } = session;
     try {
@@ -375,7 +380,10 @@ function saveRound(session) {
 function savedRound(day) {
     try {
         const saved = JSON.parse(localStorage.getItem(ROUND_KEY));
-        return saved?.day === day ? saved : null;
+        const usable = saved?.day === day
+            && Number.isInteger(saved.index) && saved.index >= 0 && saved.index < DAILY_COUNT
+            && Array.isArray(saved.attempts) && Array.isArray(saved.results);
+        return usable ? saved : null;
     } catch {
         return null;
     }
@@ -387,11 +395,6 @@ function clearRound() {
     } catch {
         // Nothing was saved.
     }
-}
-
-function leaveShift() {
-    clearRound();
-    showStart();
 }
 
 function startLive() {
@@ -708,7 +711,7 @@ function renderLive(focusKind = "") {
             : el("p", { class: "muted", text: "No tries yet. Checked sentences will be listed here." })
     ));
     sheetChildren.push(el("div", { class: "sheet-foot" },
-        el("button", { class: "btn btn-quiet", type: "button", text: "Leave shift", onclick: leaveShift })
+        el("button", { class: "btn btn-quiet", type: "button", text: "Leave shift", onclick: showStart })
     ));
 
     const sheet = el("article", { class: "sheet sheet-game", "aria-labelledby": "cp-title" }, sheetChildren);
