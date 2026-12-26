@@ -27,6 +27,8 @@ import { DEMO_NOTE, DEMO_ROUND } from "./demo.js";
 const main = document.getElementById("main");
 const liveRegion = document.getElementById("live-region");
 
+const ROUND_KEY = "cover-story-round";
+
 let viewToken = 0;
 let live = null;
 let authTimer = null;
@@ -360,29 +362,62 @@ function currentOutcome(session) {
     return null;
 }
 
+// Today's unfinished round is kept in this browser, so a reload does not lose it.
+function saveRound(session) {
+    const { day, index, attempts, results } = session;
+    try {
+        localStorage.setItem(ROUND_KEY, JSON.stringify({ day, index, attempts, results }));
+    } catch {
+        // Storage is off or full. The round still works until a reload.
+    }
+}
+
+function savedRound(day) {
+    try {
+        const saved = JSON.parse(localStorage.getItem(ROUND_KEY));
+        return saved?.day === day ? saved : null;
+    } catch {
+        return null;
+    }
+}
+
+function clearRound() {
+    try {
+        localStorage.removeItem(ROUND_KEY);
+    } catch {
+        // Nothing was saved.
+    }
+}
+
+function leaveShift() {
+    clearRound();
+    showStart();
+}
+
 function startLive() {
     const token = ++viewToken;
     const now = new Date();
     const checkpoints = pickDailyCheckpoints(now);
+    const saved = savedRound(dateKey(now));
     live = {
         token,
         day: dateKey(now),
         checkpoints,
-        index: 0,
-        results: [],
+        index: saved?.index ?? 0,
+        results: saved?.results ?? [],
         refsCache: new Map(),
         refs: null,
         refsStatus: "loading",
         error: null,
         busy: false,
-        attempts: [],
+        attempts: saved?.attempts ?? [],
         draft: "",
         ruleErrors: [],
         pendingText: null,
     };
     scrollToTop();
     document.title = "Daily gate · Cover Story";
-    loadRefs(live, 0);
+    loadRefs(live, live.index);
 }
 
 async function loadRefs(session, index) {
@@ -501,6 +536,7 @@ async function submitAttempt(session, rawText, { retry = false } = {}) {
             const left = MAX_ATTEMPTS - tries;
             announce(`Refused. Margin ${spoken(attempt.margin)}. ${left} ${left === 1 ? "try" : "tries"} left.`);
         }
+        saveRound(session);
         renderLive("verdict");
     } catch (error) {
         if (!isCurrent(session) || session.index !== index) return;
@@ -537,6 +573,7 @@ function nextCheckpoint() {
     session.ruleErrors = [];
     session.error = null;
     session.pendingText = null;
+    saveRound(session);
     const cached = session.refsCache.get(session.index);
     if (cached) {
         session.refs = cached;
@@ -671,7 +708,7 @@ function renderLive(focusKind = "") {
             : el("p", { class: "muted", text: "No tries yet. Checked sentences will be listed here." })
     ));
     sheetChildren.push(el("div", { class: "sheet-foot" },
-        el("button", { class: "btn btn-quiet", type: "button", text: "Leave shift", onclick: showStart })
+        el("button", { class: "btn btn-quiet", type: "button", text: "Leave shift", onclick: leaveShift })
     ));
 
     const sheet = el("article", { class: "sheet sheet-game", "aria-labelledby": "cp-title" }, sheetChildren);
@@ -698,6 +735,7 @@ function showResults() {
         return;
     }
     viewToken += 1;
+    clearRound();
     const rows = session.checkpoints.map((checkpoint, index) =>
         session.results[index] ?? { score: 0, passed: false, attempts: 0, margin: 0 }
     );
